@@ -19,6 +19,24 @@ func TestNextOrdersByPriority(t *testing.T) {
 	}
 }
 
+func TestNextUsesOldestWhenPrioritiesMatch(t *testing.T) {
+	s := newStore()
+	first := s.Add("first", "", 3)
+	second := s.Add("second", "", 3)
+	s.Jobs[0].CreatedAt = time.Now().Add(-time.Hour)
+	s.Jobs[1].CreatedAt = time.Now()
+	got, ok := s.Next()
+	if !ok {
+		t.Fatal("expected a job")
+	}
+	if got.ID != first.ID {
+		t.Fatalf("got %s, want oldest %s", got.ID, first.ID)
+	}
+	if got.ID == second.ID {
+		t.Fatalf("selected newer job %s", second.ID)
+	}
+}
+
 func TestSaveLoadRoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "queue.json")
 	s := newStore()
